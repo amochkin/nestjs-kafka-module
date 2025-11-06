@@ -21,11 +21,11 @@
     "build:umd": "npm run clean umd && webpack --config config/webpack.config.js",
     "build:types": "npm run clean types && tsc -p config/tsconfig.types.json",
     "build:test-run": "scripts/build-test-run.sh",
+    "build:addscope": "node scripts/set-json-value.js package.json name @xorde-labs/nestjs-kafka-module",
     "clean": "npx ts-node tools/cleanup",
     "package": "npm run build && npm pack",
     "test": "jest --no-cache --runInBand",
-    "test:cov": "jest --coverage --no-cache --runInBand",
-    "addscope": "npx ts-node tools/packagejson name @xorde-labs/nestjs-kafka-module"
+    "test:cov": "jest --coverage --no-cache --runInBand"
   },
   "publishConfig": {
     "access": "public"

@@ -14,14 +14,20 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v2
+      - name: Extract version from package.json
+        id: extract_version
+        uses: amochkin/gha-json-value@v1.0.0-alpha
+        with:
+          file: 'package.json'
+          property: version
       - name: Create Release
         id: create_release
         uses: actions/create-release@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: ${{ github.ref }}
-          release_name: ${{ github.ref }}
+          tag_name: ${{ steps.extract_version.outputs.value }}
+          release_name: ${{ steps.extract_version.outputs.value }}
           draft: false
           prerelease: false
 
@@ -50,7 +56,7 @@ jobs:
           node-version: '14.x'
           registry-url: 'https://npm.pkg.github.com'
           scope: '@xorde-labs'
-      - run: npm run addscope
+      - run: npm run build:addscope
       - name: Publish to GitHub Packages
         run: npm publish
         env:

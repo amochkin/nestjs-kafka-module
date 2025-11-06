@@ -13,7 +13,7 @@ class KafkaStatus {
 	admin: EKafkaStatus = EKafkaStatus.DISCONNECTED;
 }
 
-export class EventService extends EventEmitter {
+class EventService extends EventEmitter {
 	protected readonly logger = new Logger(this.constructor.name);
 }
 
@@ -58,10 +58,11 @@ export class KafkaService extends EventService {
 
 	/* Modification of standard subscriber to allow user to subscribe to kafka topic based on event name */
 	on(topic: string | symbol, handler: (payload: IMessagePayload) => void, options?: IKafkaTopicConsumerOptions): this {
+		this.logger.debug('Subscribing to topic: ' + String(topic));
 		super.on(topic, handler);
 		if (typeof topic == 'string' && topic != '*') {
 			const topicHandler = { topic, handler, options };
-			this.subscribe([topicHandler], true).catch((e) => this.logger.error(e));
+			this.subscribe([topicHandler], true).catch((e) => this.logger.error('Subscribe:' + e));
 			this.topicHandlers.push(topicHandler);
 		}
 		return this;
@@ -152,12 +153,12 @@ export class KafkaService extends EventService {
 					(f) => !!f && this.topicHandlers.filter((f2) => f2.topic === f.topic).length != 0,
 				);
 
-				const existingTopics = await this.admin.listTopics();
-				this.logger.debug(`Existing topics: ${v(existingTopics)}`);
+				const existingTopics = (await this.admin.listTopics()) || [];
+				this.logger.log(`Existing topics: ${v(existingTopics)}`);
 
 				for (const handler of handlers) {
 					this.logger.log(`Subscribing to topic ${runtime ? '[runtime]' : '[decorator]'}: ${handler.topic}`);
-					if (typeof handler.topic === 'string' && existingTopics.includes(handler.topic)) {
+					if (typeof handler.topic === 'string' && existingTopics?.includes(handler.topic)) {
 						await this.consumer.subscribe({ topic: handler.topic, fromBeginning: handler.options?.fromBeginning });
 					} else {
 						this.logger.error(`Topic does not exist. Can not subscribe: ${handler.topic}`);
@@ -204,7 +205,7 @@ export class KafkaService extends EventService {
 	async send(topic: string, message: KafkaMessageExt) {
 		message.key = message.key ? Buffer.from(JSON.stringify(message.key)) : null;
 		message.value = Buffer.from(JSON.stringify(message?.value));
-		message.headers = { ...message.headers, src: '@xorde-labs/nestjs-kafka-module' };
+		message.headers = { ...message.headers };
 
 		const record: ProducerRecord = {
 			topic,
